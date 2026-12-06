@@ -160,6 +160,28 @@ func TestRunListAndInfo(t *testing.T) {
 			t.Fatalf("info block missing %q:\n%s", want, info)
 		}
 	}
+	if strings.Contains(info, "subtitles:") {
+		t.Fatalf("no caption tracks were staged, the line must stay hidden:\n%s", info)
+	}
+
+	// with caption languages staged, --info lists them condensed
+	subs := []string{"en", "de", "fr", "es", "it", "ja", "ko", "pt", "ru", "zh", "nl", "pl", "tr", "sv"}
+	setStubVideo(t, func() *extract.Video {
+		v := stubVideo(t, srv)
+		v.Subtitles = subs
+		return v
+	}())
+	out.Reset()
+	if code := run([]string{"--info", "stub://site/stub123"}, &out, &errb); code != 0 {
+		t.Fatalf("info failed: %s", errb.String())
+	}
+	info = out.String()
+	if !strings.Contains(info, "subtitles: en, de, fr, es, it, ja, ko, pt, ru, zh, nl, pl") {
+		t.Fatalf("subtitle languages must be listed condensed:\n%s", info)
+	}
+	if !strings.Contains(info, "+2 more") {
+		t.Fatalf("past the cap a +N note must appear:\n%s", info)
+	}
 }
 
 func TestRunDownloadDefault(t *testing.T) {

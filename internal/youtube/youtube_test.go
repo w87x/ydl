@@ -44,6 +44,17 @@ func TestParsePlayerResponse(t *testing.T) {
 	if len(v.Formats) != 4 {
 		t.Fatalf("want 4 usable formats (muxed 18, video 137, audio 140, audio 251), got %d", len(v.Formats))
 	}
+	// the caption catalog carries en twice (asr plus human) and de, fr;
+	// the language list dedupes in order
+	want := []string{"en", "de", "fr"}
+	if len(v.Subtitles) != len(want) {
+		t.Fatalf("want subtitle languages %v, got %v", want, v.Subtitles)
+	}
+	for i := range want {
+		if v.Subtitles[i] != want[i] {
+			t.Fatalf("subtitle language %d is %s, want %s", i, v.Subtitles[i], want[i])
+		}
+	}
 }
 
 func findFormat(t *testing.T, v *extract.Video, id string) extract.Format {

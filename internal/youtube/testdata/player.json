@@ -1,99 +1,132 @@
 {
-  "responseContext": {
-    "visitorData": "CgtfWW4tS2ktdFJvRSjAgQ",
-    "serviceTrackingParams": []
+ "responseContext": {
+  "visitorData": "CgtfWW4tS2ktdFJvRSjAgQ",
+  "serviceTrackingParams": []
+ },
+ "playabilityStatus": {
+  "status": "OK",
+  "playableInEmbed": true
+ },
+ "streamingData": {
+  "expiresInSeconds": "21540",
+  "formats": [
+   {
+    "itag": 18,
+    "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=18&source=youtube&mime=video%2Fmp4&dur=213.00&lmt=1700000000000000&fexp=24004644&c=ANDROID&txp=5532434&n=QeOq&pl=22&gcr=us",
+    "mimeType": "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"",
+    "bitrate": 395691,
+    "width": 640,
+    "height": 360,
+    "lastModified": "1700000000000000",
+    "contentLength": "10520417",
+    "quality": "medium",
+    "fps": 25,
+    "qualityLabel": "360p",
+    "projectionType": "RECTANGULAR",
+    "averageBitrate": 389893,
+    "audioQuality": "AUDIO_QUALITY_LOW",
+    "approxDurationMs": "213000"
+   }
+  ],
+  "adaptiveFormats": [
+   {
+    "itag": 137,
+    "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=137&source=youtube&mime=video%2Fmp4&dur=213.00&lmt=1700000000000000&fexp=24004644&c=ANDROID&txp=5532434&n=QeOq&pl=22&gcr=us",
+    "mimeType": "video/mp4; codecs=\"avc1.640028\"",
+    "bitrate": 2197583,
+    "width": 1920,
+    "height": 1080,
+    "initRange": {
+     "start": "0",
+     "end": "740"
+    },
+    "indexRange": {
+     "start": "741",
+     "end": "1164"
+    },
+    "lastModified": "1700000000000000",
+    "contentLength": "55394376",
+    "fps": 25,
+    "qualityLabel": "1080p",
+    "projectionType": "RECTANGULAR",
+    "averageBitrate": 2074765,
+    "approxDurationMs": "213000"
+   },
+   {
+    "itag": 136,
+    "mimeType": "video/mp4; codecs=\"avc1.4d401f\"",
+    "bitrate": 1092349,
+    "width": 1280,
+    "height": 720,
+    "qualityLabel": "720p",
+    "signatureCipher": "s=AOq0QJ8wRQIhAPIsJQeQmQ&sp=sig&url=https%3A%2F%2Frr3---sn-example.googlevideo.com%2Fvideoplayback%3Fexpire%3D1765000000",
+    "approxDurationMs": "213000"
+   },
+   {
+    "itag": 140,
+    "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=140&source=youtube&mime=audio%2Fmp4&dur=213.00&lmt=1700000000000000&c=ANDROID&n=QeOq",
+    "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
+    "bitrate": 130266,
+    "lastModified": "1700000000000000",
+    "contentLength": "3467615",
+    "audioQuality": "AUDIO_QUALITY_MEDIUM",
+    "approxDurationMs": "213000",
+    "audioChannels": 2,
+    "loudnessDb": 0.359375
+   },
+   {
+    "itag": 251,
+    "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=251&source=youtube&mime=audio%2Fwebm&dur=213.00&lmt=1700000000000000&c=ANDROID&n=QeOq",
+    "mimeType": "audio/webm; codecs=\"opus\"",
+    "bitrate": 142718,
+    "lastModified": "1700000000000000",
+    "contentLength": "3718052",
+    "audioQuality": "AUDIO_QUALITY_MEDIUM",
+    "approxDurationMs": "213000",
+    "audioChannels": 2
+   }
+  ]
+ },
+ "videoDetails": {
+  "videoId": "jNQXAC9IVRw",
+  "title": "Me at the zoo",
+  "lengthSeconds": "19",
+  "channelId": "UC4QobU6STFB0P71PMvOGN5A",
+  "author": "jawed",
+  "shortDescription": "The first video on YouTube.",
+  "viewCount": "334552319",
+  "authorId": "jawed",
+  "isLiveContent": false
+ },
+ "playerConfig": {
+  "audioConfig": {
+   "loudnessDb": -4.5299988
   },
-  "playabilityStatus": {
-    "status": "OK",
-    "playableInEmbed": true
-  },
-  "streamingData": {
-    "expiresInSeconds": "21540",
-    "formats": [
-      {
-        "itag": 18,
-        "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=18&source=youtube&mime=video%2Fmp4&dur=213.00&lmt=1700000000000000&fexp=24004644&c=ANDROID&txp=5532434&n=QeOq&pl=22&gcr=us",
-        "mimeType": "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"",
-        "bitrate": 395691,
-        "width": 640,
-        "height": 360,
-        "lastModified": "1700000000000000",
-        "contentLength": "10520417",
-        "quality": "medium",
-        "fps": 25,
-        "qualityLabel": "360p",
-        "projectionType": "RECTANGULAR",
-        "averageBitrate": 389893,
-        "audioQuality": "AUDIO_QUALITY_LOW",
-        "approxDurationMs": "213000"
-      }
-    ],
-    "adaptiveFormats": [
-      {
-        "itag": 137,
-        "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=137&source=youtube&mime=video%2Fmp4&dur=213.00&lmt=1700000000000000&fexp=24004644&c=ANDROID&txp=5532434&n=QeOq&pl=22&gcr=us",
-        "mimeType": "video/mp4; codecs=\"avc1.640028\"",
-        "bitrate": 2197583,
-        "width": 1920,
-        "height": 1080,
-        "initRange": {"start": "0", "end": "740"},
-        "indexRange": {"start": "741", "end": "1164"},
-        "lastModified": "1700000000000000",
-        "contentLength": "55394376",
-        "fps": 25,
-        "qualityLabel": "1080p",
-        "projectionType": "RECTANGULAR",
-        "averageBitrate": 2074765,
-        "approxDurationMs": "213000"
-      },
-      {
-        "itag": 136,
-        "mimeType": "video/mp4; codecs=\"avc1.4d401f\"",
-        "bitrate": 1092349,
-        "width": 1280,
-        "height": 720,
-        "qualityLabel": "720p",
-        "signatureCipher": "s=AOq0QJ8wRQIhAPIsJQeQmQ&sp=sig&url=https%3A%2F%2Frr3---sn-example.googlevideo.com%2Fvideoplayback%3Fexpire%3D1765000000",
-        "approxDurationMs": "213000"
-      },
-      {
-        "itag": 140,
-        "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=140&source=youtube&mime=audio%2Fmp4&dur=213.00&lmt=1700000000000000&c=ANDROID&n=QeOq",
-        "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
-        "bitrate": 130266,
-        "lastModified": "1700000000000000",
-        "contentLength": "3467615",
-        "audioQuality": "AUDIO_QUALITY_MEDIUM",
-        "approxDurationMs": "213000",
-        "audioChannels": 2,
-        "loudnessDb": 0.359375
-      },
-      {
-        "itag": 251,
-        "url": "https://rr3---sn-example.googlevideo.com/videoplayback?expire=1765000000&ei=abc&ip=10.0.0.1&id=o-AIdQ&itag=251&source=youtube&mime=audio%2Fwebm&dur=213.00&lmt=1700000000000000&c=ANDROID&n=QeOq",
-        "mimeType": "audio/webm; codecs=\"opus\"",
-        "bitrate": 142718,
-        "lastModified": "1700000000000000",
-        "contentLength": "3718052",
-        "audioQuality": "AUDIO_QUALITY_MEDIUM",
-        "approxDurationMs": "213000",
-        "audioChannels": 2
-      }
-    ]
-  },
-  "videoDetails": {
-    "videoId": "jNQXAC9IVRw",
-    "title": "Me at the zoo",
-    "lengthSeconds": "19",
-    "channelId": "UC4QobU6STFB0P71PMvOGN5A",
-    "author": "jawed",
-    "shortDescription": "The first video on YouTube.",
-    "viewCount": "334552319",
-    "authorId": "jawed",
-    "isLiveContent": false
-  },
-  "playerConfig": {
-    "audioConfig": {"loudnessDb": -4.5299988},
-    "streamSelectionConfig": {"maxBitrate": "16000000" }
+  "streamSelectionConfig": {
+   "maxBitrate": "16000000"
   }
+ },
+ "captions": {
+  "playerCaptionsTracklistRenderer": {
+   "captionTracks": [
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=jNQXAC9IVRw&lang=en",
+     "languageCode": "en",
+     "kind": "asr"
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=jNQXAC9IVRw&lang=en",
+     "languageCode": "en"
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=jNQXAC9IVRw&lang=de",
+     "languageCode": "de"
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=jNQXAC9IVRw&lang=fr",
+     "languageCode": "fr"
+    }
+   ]
+  }
+ }
 }

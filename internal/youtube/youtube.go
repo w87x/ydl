@@ -232,6 +232,22 @@ type playerResponse struct {
 		Formats         []streamFormat `json:"formats"`
 		AdaptiveFormats []streamFormat `json:"adaptiveFormats"`
 	} `json:"streamingData"`
+	// captions carries the player caption catalog: one track per
+	// language, each with a timedtext URL ydl does not download yet —
+	// --info lists the languages so the user knows they exist
+	Captions captionsResponse `json:"captions"`
+}
+
+// captionsResponse is the documented caption tracklist shape.
+type captionsResponse struct {
+	PlayerCaptionsTracklistRenderer struct {
+		CaptionTracks []captionTrack `json:"captionTracks"`
+	} `json:"playerCaptionsTracklistRenderer"`
+}
+
+type captionTrack struct {
+	BaseURL      string `json:"baseUrl"`
+	LanguageCode string `json:"languageCode"`
 }
 
 // streamFormat is one rendition. contentLength arrives as a JSON string
@@ -271,6 +287,16 @@ func parsePlayerResponse(data []byte, id, rawURL string) (*extract.Video, error)
 	}
 	if n, err := strconv.ParseInt(pr.VideoDetails.LengthSeconds, 10, 64); err == nil {
 		v.DurationSec = n
+	}
+	// caption languages, deduplicated in catalog order — the same
+	// language can appear twice (auto-generated plus human track)
+	seenLang := map[string]bool{}
+	for _, track := range pr.Captions.PlayerCaptionsTracklistRenderer.CaptionTracks {
+		if track.LanguageCode == "" || seenLang[track.LanguageCode] {
+			continue
+		}
+		seenLang[track.LanguageCode] = true
+		v.Subtitles = append(v.Subtitles, track.LanguageCode)
 	}
 
 	// ciphered renditions are skipped one by one; the count decides

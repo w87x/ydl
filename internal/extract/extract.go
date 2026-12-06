@@ -54,6 +54,11 @@ type Video struct {
 	Description string
 	Formats     []Format
 	IsLive      bool
+	// Subtitles lists the language codes of the available caption
+	// tracks, in catalog order. Empty means the extractor found none —
+	// which is different from a site with no captions support, and the
+	// UI stays quiet either way.
+	Subtitles []string
 }
 
 // Extractor pulls metadata and stream URLs for the URLs one site serves.

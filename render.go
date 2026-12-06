@@ -127,4 +127,16 @@ func printInfo(w io.Writer, v *extract.Video) {
 		fmt.Fprintf(w, "%-10s %s\n", "about:", desc)
 	}
 	fmt.Fprintf(w, "%-10s %d\n", "formats:", len(v.Formats))
+	// caption languages, condensed: a dozen codes with a +N note —
+	// the question --info answers is what exists, not a wall of codes
+	if len(v.Subtitles) > 0 {
+		const cap = 12
+		shown := v.Subtitles
+		note := ""
+		if len(shown) > cap {
+			shown = shown[:cap]
+			note = fmt.Sprintf(" +%d more", len(v.Subtitles)-cap)
+		}
+		fmt.Fprintf(w, "%-10s %s%s\n", "subtitles:", strings.Join(shown, ", "), note)
+	}
 }
