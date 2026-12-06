@@ -1,0 +1,29 @@
+{
+  "responseContext": {"visitorData": "fixture"},
+  "onResponseReceivedActions": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "playlistPanelVideoRenderer": {
+              "videoId": "9bZkp7q19f0",
+              "title": {"runs": [{"text": "Gangnam Style"}]}
+            }
+          },
+          {
+            "playlistPanelVideoRenderer": {
+              "videoId": "kJQP7kiw5Fk",
+              "title": {"simpleText": "Despacito"}
+            }
+          },
+          {
+            "playlistPanelVideoRenderer": {
+              "videoId": "unavailable-entry",
+              "title": {"runs": [{"text": "[Private video]"}]}
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

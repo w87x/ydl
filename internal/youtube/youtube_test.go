@@ -258,9 +258,9 @@ func TestExtractPlaylistRefusedPolitely(t *testing.T) {
 	e := New()
 	_, err := e.Extract(context.Background(), "https://www.youtube.com/playlist?list=PLxyz123")
 	if err == nil {
-		t.Fatal("playlist URLs must be refused in v0.1")
+		t.Fatal("playlist URLs must be refused without --playlist")
 	}
-	if !strings.Contains(err.Error(), "playlists are not supported yet") {
+	if !strings.Contains(err.Error(), "playlists are not downloaded by default") {
 		t.Fatalf("unhelpful refusal: %v", err)
 	}
 }

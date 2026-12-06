@@ -7,8 +7,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,8 +22,10 @@ import (
 )
 
 type stubExtractor struct {
-	mu    sync.Mutex
-	video *extract.Video
+	mu      sync.Mutex
+	video   *extract.Video
+	entries []extract.PlaylistEntry
+	byID    map[string]*extract.Video
 }
 
 var stubSite = &stubExtractor{}
@@ -33,8 +37,24 @@ func (s *stubExtractor) Suitable(rawURL string) bool {
 func (s *stubExtractor) Extract(ctx context.Context, rawURL string) (*extract.Video, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// watch?v=ID URLs resolve per-entry videos when a playlist test
+	// staged them, so playlist runs exercise per-entry behavior
+	if u, err := url.Parse(rawURL); err == nil {
+		if id := u.Query().Get("v"); id != "" {
+			if v, ok := s.byID[id]; ok {
+				cp := *v
+				return &cp, nil
+			}
+		}
+	}
 	v := *s.video
 	return &v, nil
+}
+
+func (s *stubExtractor) Playlist(ctx context.Context, rawURL string) ([]extract.PlaylistEntry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]extract.PlaylistEntry(nil), s.entries...), nil
 }
 
 var stubOnce sync.Once
@@ -44,6 +64,15 @@ func setStubVideo(t *testing.T, v *extract.Video) {
 	stubOnce.Do(func() { extract.Register(stubSite) })
 	stubSite.mu.Lock()
 	stubSite.video = v
+	stubSite.mu.Unlock()
+}
+
+func setStubPlaylist(t *testing.T, entries []extract.PlaylistEntry, byID map[string]*extract.Video) {
+	t.Helper()
+	stubOnce.Do(func() { extract.Register(stubSite) })
+	stubSite.mu.Lock()
+	stubSite.entries = entries
+	stubSite.byID = byID
 	stubSite.mu.Unlock()
 }
 
@@ -431,5 +460,116 @@ func TestRunPairKeepsTwoFilesWhenNotFragmented(t *testing.T) {
 	}
 	if !strings.Contains(errb.String(), "separate files") {
 		t.Fatalf("the two-file note must appear:\n%s", errb.String())
+	}
+}
+
+// Playlist runs: the stub serves a list of entries, some healthy and
+// one dead, and the contract is the exit code — zero with failures
+// reported when at least one entry landed, one only when everything
+// failed.
+
+func stubEntry(id, title string) extract.PlaylistEntry {
+	return extract.PlaylistEntry{ID: id, Title: title, URL: "stub://site/watch?v=" + id}
+}
+
+func stubEntryVideo(id, title, mediaURL string) *extract.Video {
+	return &extract.Video{
+		ID:    id,
+		Title: title,
+		Formats: []extract.Format{
+			{FormatID: "18", Ext: "mp4", URL: mediaURL, Height: 360, VCodec: "avc1", ACodec: "mp4a", Protocol: extract.ProtocolHTTP},
+		},
+	}
+}
+
+func TestRunPlaylistList(t *testing.T) {
+	entries := make([]extract.PlaylistEntry, 55)
+	for i := range entries {
+		entries[i] = stubEntry(fmt.Sprintf("id%02d", i), fmt.Sprintf("Entry %02d", i))
+	}
+	setStubPlaylist(t, entries, nil)
+
+	var out, errb bytes.Buffer
+	if code := run([]string{"--playlist", "--list", "stub://site/list?n=55"}, &out, &errb); code != 0 {
+		t.Fatalf("playlist list failed: %s", errb.String())
+	}
+	listed := out.String()
+	if !strings.Contains(listed, "id00") || !strings.Contains(listed, "Entry 00") {
+		t.Fatalf("entries must be listed with id and title:\n%s", listed)
+	}
+	if !strings.Contains(listed, "+5 more") {
+		t.Fatalf("the listing must cap at 50 with a +N note:\n%s", listed)
+	}
+	if strings.Contains(listed, "id54") {
+		t.Fatalf("entries past the cap must not be printed:\n%s", listed)
+	}
+}
+
+func TestRunPlaylistDownloadsEveryEntry(t *testing.T) {
+	srv := newFileServer(t)
+	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer dead.Close()
+
+	entries := []extract.PlaylistEntry{stubEntry("v1", "One"), stubEntry("dead", "Broken"), stubEntry("v2", "Two")}
+	byID := map[string]*extract.Video{
+		"v1":   stubEntryVideo("v1", "One", srv.URL+"/muxed.mp4"),
+		"dead": stubEntryVideo("dead", "Broken", dead.URL+"/gone.mp4"),
+		"v2":   stubEntryVideo("v2", "Two", srv.URL+"/muxed.mp4"),
+	}
+	setStubPlaylist(t, entries, byID)
+
+	dir := t.TempDir()
+	var out, errb bytes.Buffer
+	if code := run([]string{"--playlist", "--out", dir + "/", "stub://site/list"}, &out, &errb); code != 0 {
+		t.Fatalf("a playlist with a partial failure must exit 0: %s", errb.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "One.mp4")); err != nil {
+		t.Fatalf("entry one must land: %v\n%s", err, errb.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Two.mp4")); err != nil {
+		t.Fatalf("entry two must land: %v", err)
+	}
+	if !strings.Contains(errb.String(), "1 of 3 entries failed") {
+		t.Fatalf("the dead entry must be reported at the end:\n%s", errb.String())
+	}
+	if !strings.Contains(errb.String(), "[3/3]") {
+		t.Fatalf("progress must continue past a failed entry:\n%s", errb.String())
+	}
+}
+
+func TestRunPlaylistAllEntriesFail(t *testing.T) {
+	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer dead.Close()
+
+	entries := []extract.PlaylistEntry{stubEntry("d1", "Dead One"), stubEntry("d2", "Dead Two")}
+	byID := map[string]*extract.Video{
+		"d1": stubEntryVideo("d1", "Dead One", dead.URL+"/gone.mp4"),
+		"d2": stubEntryVideo("d2", "Dead Two", dead.URL+"/gone.mp4"),
+	}
+	setStubPlaylist(t, entries, byID)
+
+	dir := t.TempDir()
+	var out, errb bytes.Buffer
+	if code := run([]string{"--playlist", "--out", dir + "/", "stub://site/list"}, &out, &errb); code != 1 {
+		t.Fatalf("a fully dead playlist must exit 1, got %d:\n%s", code, errb.String())
+	}
+	if !strings.Contains(errb.String(), "every entry of the playlist failed") {
+		t.Fatalf("the total failure must say so:\n%s", errb.String())
+	}
+}
+
+func TestRunPlaylistRefusesNonPlaylistExtractor(t *testing.T) {
+	// a URL the generic extractor claims, but which nothing can walk
+	var out, errb bytes.Buffer
+	code := run([]string{"--playlist", "https://cdn.example/files/podcast.mp3"}, &out, &errb)
+	if code != 1 {
+		t.Fatalf("expected exit 1, got %d", code)
+	}
+	if !strings.Contains(errb.String(), "cannot walk playlists") {
+		t.Fatalf("unhelpful refusal:\n%s", errb.String())
 	}
 }

@@ -64,6 +64,28 @@ type Extractor interface {
 	Extract(ctx context.Context, url string) (*Video, error)
 }
 
+// PlaylistEntry is one item of a site playlist: enough to list it and
+// to fetch it, nothing more. Titles can be empty — private or deleted
+// videos still have ids. URL is the canonical single-item URL the
+// extractor fills in, so the CLI never has to guess how a site
+// addresses its entries.
+type PlaylistEntry struct {
+	ID    string
+	Title string
+	URL   string
+}
+
+// PlaylistExtractor is the optional second half of an extractor:
+// walking a playlist URL into its entries. Extractors that cannot
+// walk playlists simply do not implement it, and the CLI says so
+// instead of guessing.
+type PlaylistExtractor interface {
+	Extractor
+	// Playlist resolves the entries of a playlist URL, in playlist
+	// order, following continuation pages to the end.
+	Playlist(ctx context.Context, url string) ([]PlaylistEntry, error)
+}
+
 // extractors holds the registry, most-specific first. youtube and
 // dailymotion must register before generic, because generic claims any
 // URL ending in a media extension. main.go registers in that order

@@ -106,9 +106,10 @@ func (e *Extractor) Extract(ctx context.Context, rawURL string) (*extract.Video,
 
 	id := videoID(u)
 	if id == "" {
-		// a bare list= URL is a playlist; v0.1 does not walk them yet
+		// a bare list= URL is a playlist; without --playlist the user
+		// asked for one video, so say how to get either outcome
 		if u.Query().Get("list") != "" {
-			return nil, fmt.Errorf("playlists are not supported yet — point ydl at a single video (watch?v=... or a youtu.be link)")
+			return nil, fmt.Errorf("playlists are not downloaded by default — point ydl at a single video (watch?v=... or a youtu.be link), or pass --playlist to walk the list")
 		}
 		return nil, fmt.Errorf("could not find a video id in %s", rawURL)
 	}

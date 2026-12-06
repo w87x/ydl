@@ -1,0 +1,57 @@
+{
+  "responseContext": {"visitorData": "fixture"},
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "selected": true,
+            "content": {
+              "sectionListRenderer": {
+                "contents": [
+                  {
+                    "itemSectionRenderer": {
+                      "contents": [
+                        {
+                          "playlistVideoListRenderer": {
+                            "contents": [
+                              {
+                                "playlistVideoRenderer": {
+                                  "videoId": "jNQXAC9IVRw",
+                                  "title": {"runs": [{"text": "Me at the zoo"}]},
+                                  "lengthSeconds": "19",
+                                  "isPlayable": true
+                                }
+                              },
+                              {
+                                "playlistVideoRenderer": {
+                                  "videoId": "dQw4w9WgXcQ",
+                                  "title": {"runs": [{"text": "Never Gonna Give You Up"}]},
+                                  "lengthSeconds": "213",
+                                  "isPlayable": true
+                                }
+                              },
+                              {
+                                "continuationItemRenderer": {
+                                  "continuationEndpoint": {
+                                    "continuationCommand": {
+                                      "token": "fixture-continuation-token-1"
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

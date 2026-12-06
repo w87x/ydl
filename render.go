@@ -80,6 +80,24 @@ func printFormats(w io.Writer, v *extract.Video) {
 	}
 }
 
+// printPlaylist writes the entry list: index, id, title. Fifty lines
+// is plenty to read in a terminal; longer lists get a count instead of
+// a wall.
+func printPlaylist(w io.Writer, entries []extract.PlaylistEntry) {
+	const cap = 50
+	for i, e := range entries {
+		if i == cap {
+			fmt.Fprintf(w, "... +%d more\n", len(entries)-cap)
+			return
+		}
+		title := e.Title
+		if title == "" {
+			title = "(no title)"
+		}
+		fmt.Fprintf(w, "%4d  %-15s %s\n", i+1, e.ID, title)
+	}
+}
+
 // printInfo writes the metadata block. Only fields that exist are shown
 // — blank lines for missing data are noise, not information.
 func printInfo(w io.Writer, v *extract.Video) {

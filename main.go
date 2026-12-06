@@ -35,6 +35,7 @@ usage:
 flags:
   --quality N      cap video height in pixels (e.g. 720)
   --audio          download audio only
+  --playlist       walk a playlist URL and process every entry
   --list, -l       print the format table instead of downloading
   --info           print metadata instead of downloading
   --format ID      download exactly this format id
@@ -48,6 +49,7 @@ examples:
   ydl --quality 720 --out /tmp/lecture URL
   ydl --audio URL
   ydl --list https://cdn.example/stream.m3u8
+  ydl --playlist --list https://www.youtube.com/playlist?list=PL...
   ydl https://example.com/files/podcast.mp3
 `
 
@@ -56,6 +58,7 @@ type options struct {
 	Audio      bool
 	List       bool
 	Info       bool
+	Playlist   bool
 	Format     string
 	Out        string
 	Concurrent int
@@ -79,6 +82,7 @@ func run(args []string, outW, errW io.Writer) int {
 	fs.BoolVar(&o.Info, "info", false, "print metadata instead of downloading")
 	fs.StringVar(&o.Format, "format", "", "download exactly this format id")
 	fs.StringVar(&o.Out, "out", "", "output directory or file name")
+	fs.BoolVar(&o.Playlist, "playlist", false, "walk a playlist URL and process every entry")
 	fs.IntVar(&o.Concurrent, "concurrent", 4, "segment download workers")
 	fs.BoolVar(&o.Version, "version", false, "print version")
 	fs.BoolVar(&o.Help, "help", false, "print help")
@@ -154,8 +158,93 @@ func registerExtractors(client *http.Client) {
 }
 
 // runURL resolves one URL: metadata for --list/--info, files otherwise.
+// With --playlist the URL names a playlist, and every entry in it gets
+// the same treatment in turn.
 func runURL(ctx context.Context, o options, rawURL string, outW, errW io.Writer) int {
-	v, err := extract.Extract(ctx, rawURL)
+	if o.Playlist {
+		return runPlaylistURL(ctx, o, rawURL, outW, errW)
+	}
+	return runSingle(ctx, o, rawURL, outW, errW)
+}
+
+// runPlaylistURL walks one playlist URL. Per-entry failures are not
+// fatal: the point of a playlist run is to get through the list, so a
+// dead entry is reported at the end and only a fully dead run — or a
+// dead playlist itself — exits non-zero.
+func runPlaylistURL(ctx context.Context, o options, rawURL string, outW, errW io.Writer) int {
+	e := extract.Find(rawURL)
+	if e == nil {
+		fmt.Fprintf(errW, "ydl: no extractor for %s\n", rawURL)
+		return 1
+	}
+	pe, ok := e.(extract.PlaylistExtractor)
+	if !ok {
+		fmt.Fprintf(errW, "ydl: the extractor for %s cannot walk playlists\n", rawURL)
+		return 1
+	}
+	entries, err := pe.Playlist(ctx, rawURL)
+	if err != nil {
+		fmt.Fprintf(errW, "ydl: %v\n", err)
+		return 1
+	}
+	if o.List || o.Info {
+		printPlaylist(outW, entries)
+		return 0
+	}
+
+	var failed []extract.PlaylistEntry
+	for i, ent := range entries {
+		fmt.Fprintf(errW, "[%d/%d] %s\n", i+1, len(entries), playlistLabel(ent))
+		if ent.URL == "" {
+			// an entry the extractor could not address cannot be
+			// fetched; count it failed rather than guessing a URL
+			fmt.Fprintf(errW, "ydl: entry %s has no URL\n", ent.ID)
+			failed = append(failed, ent)
+			continue
+		}
+		// the same extractor that walked the list fetches its entries —
+		// routing through the registry could hand them to another one
+		if runVideo(ctx, o, pe, ent.URL, outW, errW) != 0 {
+			failed = append(failed, ent)
+		}
+	}
+	if len(failed) == len(entries) {
+		fmt.Fprintf(errW, "ydl: every entry of the playlist failed (%d of %d)\n", len(failed), len(entries))
+		return 1
+	}
+	if len(failed) > 0 {
+		fmt.Fprintf(errW, "playlist finished: %d of %d entries failed:\n", len(failed), len(entries))
+		for _, ent := range failed {
+			fmt.Fprintf(errW, "  %s\n", playlistLabel(ent))
+		}
+	}
+	return 0
+}
+
+func playlistLabel(ent extract.PlaylistEntry) string {
+	if ent.Title == "" {
+		return ent.ID
+	}
+	return ent.Title + " (" + ent.ID + ")"
+}
+
+// runSingle fetches one URL end to end: metadata for --list/--info,
+// files otherwise. The extractor is found through the registry.
+func runSingle(ctx context.Context, o options, rawURL string, outW, errW io.Writer) int {
+	return runVideo(ctx, o, nil, rawURL, outW, errW)
+}
+
+// runVideo is runSingle with a pinned extractor. Playlist entries are
+// fetched by the extractor that walked the playlist; e nil means the
+// usual registry lookup.
+func runVideo(ctx context.Context, o options, e extract.Extractor, rawURL string, outW, errW io.Writer) int {
+	if e == nil {
+		if e = extract.Find(rawURL); e == nil {
+			fmt.Fprintf(errW, "ydl: no extractor for %s — v0.1 supports youtube, dailymotion and direct media or manifest URLs\n", rawURL)
+			return 1
+		}
+	}
+	v, err := e.Extract(ctx, rawURL)
 	if err != nil {
 		fmt.Fprintf(errW, "ydl: %v\n", err)
 		return 1
