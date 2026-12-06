@@ -340,3 +340,96 @@ func TestHumanHelpers(t *testing.T) {
 		t.Fatal("humanClock is wrong")
 	}
 }
+
+// The remux tests use the committed fMP4 fixtures in testdata — two
+// tiny hand-built fragmented MP4 streams — plus plain junk bytes for
+// the not-fragmented case. The full structural verification of muxed
+// output lives in internal/mp4; here the contract is the CLI behavior:
+// one file when both tracks are fMP4, two honest files otherwise.
+
+func newPairServer(t *testing.T, videoURL, audioURL string) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc(videoURL, func(w http.ResponseWriter, r *http.Request) {
+		w.Write(mustFixture(t, "fmp4-video.mp4"))
+	})
+	mux.HandleFunc(audioURL, func(w http.ResponseWriter, r *http.Request) {
+		w.Write(mustFixture(t, "fmp4-audio.m4a"))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func mustFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestRunPairRemuxesFragmentedMP4(t *testing.T) {
+	srv := newPairServer(t, "/video.fmp4", "/audio.fmp4")
+	// no muxed format: selection pairs the video-only and audio-only
+	// renditions, which is the shape the remuxer exists for
+	setStubVideo(t, &extract.Video{
+		ID:    "pair1",
+		Title: "Pair Remux Video",
+		Formats: []extract.Format{
+			{FormatID: "137", Ext: "mp4", URL: srv.URL + "/video.fmp4", Height: 1080, VCodec: "avc1", Protocol: extract.ProtocolHTTP},
+			{FormatID: "140", Ext: "m4a", URL: srv.URL + "/audio.fmp4", ACodec: "mp4a", Protocol: extract.ProtocolHTTP},
+		},
+	})
+
+	dir := t.TempDir()
+	var out, errb bytes.Buffer
+	if code := run([]string{"--out", dir + "/", "stub://site/pair1"}, &out, &errb); code != 0 {
+		t.Fatalf("pair download failed: %s", errb.String())
+	}
+	merged := filepath.Join(dir, "Pair Remux Video.mp4")
+	data, err := os.ReadFile(merged)
+	if err != nil {
+		t.Fatalf("expected one merged file: %v\nstderr: %s", err, errb.String())
+	}
+	if len(data) < 8 || string(data[4:8]) != "ftyp" {
+		t.Fatal("merged file must open with an ftyp box")
+	}
+	for _, suffix := range []string{".video.mp4", ".audio.m4a"} {
+		if _, err := os.Stat(filepath.Join(dir, "Pair Remux Video"+suffix)); !os.IsNotExist(err) {
+			t.Fatalf("track file %s must be removed after the merge", suffix)
+		}
+	}
+	if !strings.Contains(errb.String(), "remuxed") {
+		t.Fatalf("the merge must say so:\n%s", errb.String())
+	}
+}
+
+func TestRunPairKeepsTwoFilesWhenNotFragmented(t *testing.T) {
+	srv := newFileServer(t) // serves plain bytes, not fMP4
+	setStubVideo(t, &extract.Video{
+		ID:    "pair2",
+		Title: "Pair Plain Video",
+		Formats: []extract.Format{
+			{FormatID: "137", Ext: "mp4", URL: srv.URL + "/muxed.mp4", Height: 1080, VCodec: "avc1", Protocol: extract.ProtocolHTTP},
+			{FormatID: "140", Ext: "m4a", URL: srv.URL + "/audio.m4a", ACodec: "mp4a", Protocol: extract.ProtocolHTTP},
+		},
+	})
+
+	dir := t.TempDir()
+	var out, errb bytes.Buffer
+	if code := run([]string{"--out", dir + "/", "stub://site/pair2"}, &out, &errb); code != 0 {
+		t.Fatalf("pair download failed: %s", errb.String())
+	}
+	// not fragmented MP4: the honest two-file output with the note
+	if _, err := os.Stat(filepath.Join(dir, "Pair Plain Video.video.mp4")); err != nil {
+		t.Fatalf("expected the video track file: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Pair Plain Video.audio.m4a")); err != nil {
+		t.Fatalf("expected the audio track file: %v", err)
+	}
+	if !strings.Contains(errb.String(), "separate files") {
+		t.Fatalf("the two-file note must appear:\n%s", errb.String())
+	}
+}

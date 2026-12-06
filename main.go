@@ -21,6 +21,7 @@ import (
 	"github.com/w87x/ydl/internal/extract"
 	"github.com/w87x/ydl/internal/generic"
 	"github.com/w87x/ydl/internal/hls"
+	"github.com/w87x/ydl/internal/mp4"
 	"github.com/w87x/ydl/internal/youtube"
 )
 
@@ -178,31 +179,78 @@ func runURL(ctx context.Context, o options, rawURL string, outW, errW io.Writer)
 		return 1
 	}
 
-	for i, f := range picked {
-		dest := outputPath(o, v, f, len(picked) > 1, i)
-		// a --out directory that does not exist yet is a request, not
-		// an error — create it rather than making the user mkdir first
-		if dir := filepath.Dir(dest); dir != "" && dir != "." {
-			if err := os.MkdirAll(dir, 0o755); err != nil {
-				fmt.Fprintf(errW, "ydl: %v\n", err)
-				return 1
-			}
+	if len(picked) == 2 {
+		return downloadPair(ctx, o, v, picked, errW)
+	}
+
+	dest := outputPath(o, v, picked[0], false, 0)
+	if err := saveOne(ctx, o, picked[0], dest, errW); err != nil {
+		fmt.Fprintf(errW, "ydl: %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(errW, "saved: %s\n", dest)
+	return 0
+}
+
+// saveOne downloads a single format into dest: directory creation,
+// progress line, one save. The pair path shares it.
+func saveOne(ctx context.Context, o options, f extract.Format, dest string, errW io.Writer) error {
+	// a --out directory that does not exist yet is a request, not
+	// an error — create it rather than making the user mkdir first
+	if dir := filepath.Dir(dest); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
 		}
-		tr := newTracker(errW)
-		err := saveFormat(ctx, o, f, dest, func(done, total int64) { tr.update(done, total) })
-		tr.finish()
-		if err != nil {
+	}
+	tr := newTracker(errW)
+	err := saveFormat(ctx, o, f, dest, func(done, total int64) { tr.update(done, total) })
+	tr.finish()
+	return err
+}
+
+// downloadPair handles an adaptive video+audio selection. Both tracks
+// land on disk first; if both turn out to be fragmented MP4 — the shape
+// DASH representations almost always ship — the native remuxer merges
+// them into one .mp4. Anything else (HLS MPEG-TS, WebM, progressive
+// MP4) keeps the honest two-file output, because concatenating those
+// produces broken files and two files beat a broken one.
+func downloadPair(ctx context.Context, o options, v *extract.Video, picked []extract.Format, errW io.Writer) int {
+	paths := make([]string, len(picked))
+	for i, f := range picked {
+		dest := outputPath(o, v, f, true, i)
+		if err := saveOne(ctx, o, f, dest, errW); err != nil {
 			fmt.Fprintf(errW, "ydl: %v\n", err)
 			return 1
 		}
-		fmt.Fprintf(errW, "saved: %s\n", dest)
+		paths[i] = dest
 	}
-	if len(picked) == 2 {
-		// honest about the seam: two adaptive tracks are not one file,
-		// and gluing MP4s by concatenation produces broken output
-		fmt.Fprintln(errW, "note: video and audio arrive as separate files — native remux is a v0.2 goal; join them with ffmpeg if you need one file")
+
+	if mp4.Muxable(paths[0]) && mp4.Muxable(paths[1]) {
+		out := outputPath(o, v, picked[0], false, 0)
+		out = strings.TrimSuffix(out, filepath.Ext(out)) + ".mp4"
+		if err := mp4.Mux(paths[0], paths[1], out); err != nil {
+			// the merge refused — the two track files are still good
+			fmt.Fprintf(errW, "ydl: native remux failed (%v) — keeping both track files\n", err)
+			reportSaved(paths, errW)
+			return 0
+		}
+		for _, p := range paths {
+			os.Remove(p)
+		}
+		fmt.Fprintf(errW, "saved: %s\n", out)
+		fmt.Fprintln(errW, "remuxed: video and audio merged natively into one file — no external tools")
+		return 0
 	}
+
+	reportSaved(paths, errW)
+	fmt.Fprintln(errW, "note: video and audio arrive as separate files — native remux needs both tracks to be fragmented MP4; join them with ffmpeg if you need one file")
 	return 0
+}
+
+func reportSaved(paths []string, errW io.Writer) {
+	for _, p := range paths {
+		fmt.Fprintf(errW, "saved: %s\n", p)
+	}
 }
 
 // saveFormat dispatches on the protocol the format carries.
