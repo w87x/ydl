@@ -114,7 +114,7 @@ func Find(url string) Extractor {
 func Extract(ctx context.Context, url string) (*Video, error) {
 	e := Find(url)
 	if e == nil {
-		return nil, fmt.Errorf("no extractor for %s — v0.1 supports youtube, dailymotion and direct media or manifest URLs", url)
+		return nil, fmt.Errorf("no extractor for %s — v0.2 supports youtube, dailymotion and direct media or manifest URLs", url)
 	}
 	return e.Extract(ctx, url)
 }

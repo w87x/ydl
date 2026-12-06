@@ -15,7 +15,7 @@ import (
 
 // userAgent identifies ydl honestly. Some CDNs reject empty agents, and
 // pretending to be a browser would be a lie.
-const userAgent = "ydl/0.1 (+https://github.com/w87x/ydl)"
+const userAgent = "ydl/0.2 (+https://github.com/w87x/ydl)"
 
 // Progress reports cumulative bytes. total is 0 when the size is
 // unknown; the UI is expected to handle that case rather than guess.

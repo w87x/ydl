@@ -1,6 +1,7 @@
 // mux.go: the native fragmented-MP4 remuxer. Given two fMP4 track
 // files — one video, one audio — it writes a single valid .mp4: a
-// merged moov with two traks, then both tracks' fragments interleaved
+// merged moov with two traks, then the fragments of both tracks
+// interleaved
 // in decode-time order with rewritten movie-fragment headers.
 //
 // The rewrite rules are narrow and every one of them is enforced

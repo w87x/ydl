@@ -20,7 +20,7 @@ type MPD struct {
 	Periods                   []Period `xml:"Period"`
 }
 
-// Period groups adaptation sets; v0.1 uses the first period, which is
+// Period groups adaptation sets; ydl uses the first period, which is
 // where the content lives in every static manifest seen in the wild.
 type Period struct {
 	ID             string          `xml:"id,attr"`

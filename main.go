@@ -25,7 +25,7 @@ import (
 	"github.com/w87x/ydl/internal/youtube"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 const usage = `ydl — a native Go media downloader
 
@@ -240,7 +240,7 @@ func runSingle(ctx context.Context, o options, rawURL string, outW, errW io.Writ
 func runVideo(ctx context.Context, o options, e extract.Extractor, rawURL string, outW, errW io.Writer) int {
 	if e == nil {
 		if e = extract.Find(rawURL); e == nil {
-			fmt.Fprintf(errW, "ydl: no extractor for %s — v0.1 supports youtube, dailymotion and direct media or manifest URLs\n", rawURL)
+			fmt.Fprintf(errW, "ydl: no extractor for %s — v0.2 supports youtube, dailymotion and direct media or manifest URLs\n", rawURL)
 			return 1
 		}
 	}
