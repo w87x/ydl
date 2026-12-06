@@ -99,9 +99,12 @@ func (e *Extractor) extractDirect(ctx context.Context, client *http.Client, rawU
 
 	u, _ := url.Parse(rawURL)
 	name := path.Base(u.Path)
+	// the title drops the extension; the format Ext carries it, and
+	// stacking both would name files video.mp4.mp4
+	title := strings.TrimSuffix(name, path.Ext(name))
 	return &extract.Video{
 		ID:         name,
-		Title:      name,
+		Title:      title,
 		WebpageURL: rawURL,
 		Formats:    []extract.Format{f},
 	}, nil

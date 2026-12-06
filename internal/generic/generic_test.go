@@ -63,7 +63,7 @@ func TestExtractDirectFile(t *testing.T) {
 	if f.Protocol != extract.ProtocolHTTP {
 		t.Fatalf("protocol: %s", f.Protocol)
 	}
-	if v.Title != "video.mp4" {
+	if v.Title != "video" {
 		t.Fatalf("title from path base: %q", v.Title)
 	}
 }
