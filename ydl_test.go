@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/w87x/ydl/internal/extract"
 )
@@ -159,6 +160,10 @@ func TestSanitizeTitle(t *testing.T) {
 		{"plain", "plain"},
 		{"", "abc"},
 		{"a/b\\c:d", "a_b_c_d"},
+		// Cyrillic and emoji: letters are letters on every modern
+		// filesystem, and a name of underscores is a bug, not sanitizing
+		{"Трамп отменяет гранты", "Трамп отменяет гранты"},
+		{"фильм 🎬 2026", "фильм _ 2026"},
 	}
 	for _, c := range cases {
 		v := &extract.Video{ID: "abc", Title: c.title}
@@ -169,5 +174,11 @@ func TestSanitizeTitle(t *testing.T) {
 	long := strings.Repeat("x", 300)
 	if got := sanitizeTitle(&extract.Video{Title: long}); len(got) != 80 {
 		t.Fatalf("title cap not enforced: %d", len(got))
+	}
+	// the cap must be rune-safe: a 300-rune Cyrillic title cut by bytes
+	// would leave an invalid UTF-8 name
+	cyr := strings.Repeat("а", 300)
+	if got := sanitizeTitle(&extract.Video{Title: cyr}); len([]rune(got)) != 80 || !utf8.ValidString(got) {
+		t.Fatalf("rune cap not enforced: %d runes, valid=%v", len([]rune(got)), utf8.ValidString(got))
 	}
 }

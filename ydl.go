@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/w87x/ydl/internal/dailymotion"
 	"github.com/w87x/ydl/internal/dash"
@@ -29,11 +30,12 @@ import (
 	"github.com/w87x/ydl/internal/mp4"
 	"github.com/w87x/ydl/internal/rutube"
 	"github.com/w87x/ydl/internal/vimeo"
+	"github.com/w87x/ydl/internal/vk"
 	"github.com/w87x/ydl/internal/youtube"
 )
 
 // Version is the release the library reports.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 // Format is one downloadable rendition of a video.
 type Format struct {
@@ -189,7 +191,7 @@ func Download(ctx context.Context, rawURL string, opt Options, progress Progress
 
 // noExtractor is the one refusal message every entry point shares.
 func noExtractor(rawURL string) error {
-	return fmt.Errorf("no extractor for %s — ydl %s supports youtube, dailymotion, rutube, vimeo and direct media or manifest URLs", rawURL, Version)
+	return fmt.Errorf("no extractor for %s — ydl %s supports youtube, dailymotion, rutube, vimeo, vk video and direct media or manifest URLs", rawURL, Version)
 }
 
 // ── registry ──
@@ -200,8 +202,8 @@ var (
 )
 
 // ensureRegistry fills the extractor registry once, most-specific
-// first: youtube, dailymotion, rutube and vimeo before generic, because
-// generic claims any URL ending in a media extension. The shared
+// first: youtube, dailymotion, rutube, vimeo and vk before generic,
+// because generic claims any URL ending in a media extension. The shared
 // client honors proxy environment variables — corporate networks and
 // sandboxes route through proxies, and honoring http_proxy/https_proxy
 // is table stakes for a downloader.
@@ -216,12 +218,15 @@ func ensureRegistry() {
 		re.Client = sharedClient
 		ve := vimeo.New()
 		ve.Client = sharedClient
+		ke := vk.New()
+		ke.Client = sharedClient
 		ge := generic.New()
 		ge.Client = sharedClient
 		extract.Register(ye)
 		extract.Register(de)
 		extract.Register(re)
 		extract.Register(ve)
+		extract.Register(ke)
 		extract.Register(ge)
 	})
 }
@@ -369,7 +374,7 @@ func sanitizeTitle(v *extract.Video) string {
 	var b strings.Builder
 	for _, r := range s {
 		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9',
+		case unicode.IsLetter(r), unicode.IsDigit(r),
 			r == ' ', r == '.', r == '-', r == '_':
 			b.WriteRune(r)
 		default:
@@ -377,8 +382,11 @@ func sanitizeTitle(v *extract.Video) string {
 		}
 	}
 	s = strings.TrimSpace(b.String())
-	if len(s) > 80 {
-		s = s[:80]
+	// the cap is in runes, not bytes: slicing a UTF-8 string by bytes
+	// can cut a rune in half and leave an invalid name. Video titles in
+	// Cyrillic or CJK make this concrete — every byte of их букв counts.
+	if rs := []rune(s); len(rs) > 80 {
+		s = string(rs[:80])
 	}
 	if s == "" {
 		s = "video"
