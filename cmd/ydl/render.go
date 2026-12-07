@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/w87x/ydl/internal/extract"
+	"github.com/w87x/ydl"
 )
 
 // tracker renders a single progress line from (done, total) callbacks.
@@ -59,7 +59,7 @@ func (t *tracker) finish() {
 
 // printFormats writes the condensed catalog, one line per format. The
 // point is answerability: which rendition, how big, what it contains.
-func printFormats(w io.Writer, v *extract.Video) {
+func printFormats(w io.Writer, v *ydl.Video) {
 	for _, f := range v.Formats {
 		res := "?"
 		switch {
@@ -83,7 +83,7 @@ func printFormats(w io.Writer, v *extract.Video) {
 // printPlaylist writes the entry list: index, id, title. Fifty lines
 // is plenty to read in a terminal; longer lists get a count instead of
 // a wall.
-func printPlaylist(w io.Writer, entries []extract.PlaylistEntry) {
+func printPlaylist(w io.Writer, entries []ydl.PlaylistEntry) {
 	const cap = 50
 	for i, e := range entries {
 		if i == cap {
@@ -100,7 +100,7 @@ func printPlaylist(w io.Writer, entries []extract.PlaylistEntry) {
 
 // printInfo writes the metadata block. Only fields that exist are shown
 // — blank lines for missing data are noise, not information.
-func printInfo(w io.Writer, v *extract.Video) {
+func printInfo(w io.Writer, v *ydl.Video) {
 	rows := []struct {
 		key string
 		val string

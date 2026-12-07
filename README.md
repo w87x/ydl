@@ -8,18 +8,21 @@ Most Go front ends to video sites are wrappers that shell out to yt-dlp. Wrappin
 
 ## Honest scope
 
-yt-dlp has 1400+ extractors and years of accumulated reverse engineering. ydl v0.2 does not pretend to parity. It ships the real architecture — the extractor registry, the format model, three download engines, a fragmented-MP4 remuxer — plus native extractors for the highest-value targets, structured so extractors grow incrementally.
+yt-dlp has 1400+ extractors and years of accumulated reverse engineering. ydl v0.3 does not pretend to parity. It ships the real architecture — the extractor registry, the format model, three download engines, a fragmented-MP4 remuxer, a library API — plus native extractors for the highest-value targets, structured so extractors grow incrementally.
 
-**Works natively in v0.2:**
+**Works natively in v0.3:**
 
 - YouTube — metadata and stream URLs through the InnerTube API (the JSON API the official players use), with ANDROID, IOS and WEB client fallbacks and the standard itag table. watch?v=, youtu.be/, shorts/, embed/ and live/ URL shapes.
 - YouTube playlists — `--playlist` walks /playlist?list=... and watch?v=...&list=... URLs through the InnerTube browse endpoint, following continuation pages; per-entry failures are reported at the end and do not abort the run. Without the flag, a playlist URL still resolves to the single video it names.
 - Native remux — when a selected video+audio pair is two fragmented MP4 files (the shape DASH representations almost always ship), ydl merges them into one playable .mp4: a merged moov with both traks, fragments interleaved in decode-time order, movie-fragment sequence numbers and trun data offsets rewritten byte-accurately. No ffmpeg, no external tools.
 - Subtitle listing — `--info` shows the available caption language codes when the extractor provides them (YouTube player responses carry them).
 - Dailymotion — the public Graph API, whose qualities map carries one HLS manifest per resolution.
+- Rutube — the play-options API (the call the site player makes, page Referer included) answers metadata and an HLS master; every rendition becomes a format, CDN duplicates deduped. DRM-protected and region-locked videos refuse with an explanation.
+- Vimeo — the player config endpoint: direct MP4 renditions when the upload carries them, otherwise the adaptive HLS master (variant URIs resolved against the manifest base). DRM-protected, live and paid videos refuse honestly.
 - Direct media files — .mp4 .m4v .webm .mkv .mov .mp3 .m4a .ogg .opus .wav .flac, probed by HEAD (with a Range GET fallback).
 - Any .m3u8 URL — full HLS engine: master playlist selection, media playlist parsing, AES-128-CBC segment decryption with explicit or sequence-derived IVs, byte ranges, concurrent segment workers writing in order.
 - Any .mpd URL — DASH engine: SegmentTemplate with $Number$ and $Time$ (including SegmentTimeline and printf-style widths), SegmentList, static profiles only.
+- A library API — `ydl.Probe`, `ydl.Download`, `ydl.Playlist` and `ydl.Supported` (see below); the CLI is a thin consumer of it, so anything the command line can do, an embedding program can do.
 
 **Honest limitations:**
 
@@ -32,10 +35,23 @@ yt-dlp has 1400+ extractors and years of accumulated reverse engineering. ydl v0
 ## Install
 
 ```
-go install github.com/w87x/ydl@latest
+go install github.com/w87x/ydl/cmd/ydl@latest
 ```
 
 No yt-dlp, no Python, no other binaries required. Proxy environments are honored through the standard `http_proxy` / `https_proxy` variables.
+
+## Library use
+
+```go
+import "github.com/w87x/ydl"
+
+v, _ := ydl.Probe(ctx, "https://rutube.ru/video/…/")     // metadata + formats
+res, _ := ydl.Download(ctx, url, ydl.Options{           // pick + save
+    Quality: 720, Out: "/tmp/",
+}, func(done, total int64) { … })                        // progress
+```
+
+`Download` returns the files it wrote and whether it remuxed an adaptive pair natively. The registry, extractors and engines live in `internal/`; the public types in the root package are the stable surface.
 
 ## Usage
 
@@ -76,11 +92,14 @@ Progress is one line on stderr (percent, speed, ETA), rewritten in place, follow
 - `internal/extract` — the video/format model, the extractor registry, playlists contract and the selection policy
 - `internal/youtube` — InnerTube extractor with the itag table and playlist walking
 - `internal/dailymotion` — Graph API extractor
+- `internal/rutube` — play-options API extractor
+- `internal/vimeo` — player-config extractor
 - `internal/generic` — direct media, m3u8 and mpd URLs
 - `internal/hls` — m3u8 parser and the concurrent AES-128 segment engine
 - `internal/dash` — MPD parser and the segment template engine
 - `internal/mp4` — ISO box reader/writer, fragmented-MP4 detection and the native remuxer
 - `internal/download` — plain HTTP engine: range resume, retries, progress
+- `cmd/ydl` — the command line, a thin consumer of the root package
 
 Tests run entirely on local fixtures and httptest servers — no live network.
 

@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/w87x/ydl"
 	"github.com/w87x/ydl/internal/extract"
 )
 
@@ -116,7 +117,7 @@ func newFileServer(t *testing.T) *httptest.Server {
 
 func TestRunVersionAndUsage(t *testing.T) {
 	var out, errb bytes.Buffer
-	if code := run([]string{"--version"}, &out, &errb); code != 0 || !strings.Contains(out.String(), "ydl "+version) {
+	if code := run([]string{"--version"}, &out, &errb); code != 0 || !strings.Contains(out.String(), "ydl "+ydl.Version) {
 		t.Fatalf("version flag: code=%d out=%q", code, out.String())
 	}
 
@@ -295,48 +296,6 @@ func TestRunUnknownURL(t *testing.T) {
 	}
 }
 
-func TestOutputPath(t *testing.T) {
-	v := &extract.Video{ID: "abc", Title: "My Video: Fun!!"}
-	f := extract.Format{Ext: "mp4"}
-
-	// punctuation the filesystem would choke on must be sanitized
-	if got := outputPath(options{}, v, f, false, 0); got != "My Video_ Fun__.mp4" {
-		t.Fatalf("default path: %q", got)
-	}
-	dir := t.TempDir()
-	if got := outputPath(options{Out: dir + string(os.PathSeparator)}, v, f, false, 0); got != filepath.Join(dir, "My Video_ Fun__.mp4") {
-		t.Fatalf("dir path: %q", got)
-	}
-	if got := outputPath(options{Out: "/tmp/opencode/custom.mp4"}, v, f, false, 0); got != "/tmp/opencode/custom.mp4" {
-		t.Fatalf("explicit path: %q", got)
-	}
-	pairVideo := outputPath(options{Out: dir + string(os.PathSeparator)}, v, f, true, 0)
-	pairAudio := outputPath(options{Out: dir + string(os.PathSeparator)}, v, f, true, 1)
-	if !strings.HasSuffix(pairVideo, ".video.mp4") || !strings.HasSuffix(pairAudio, ".audio.mp4") {
-		t.Fatalf("pair suffixes: %q %q", pairVideo, pairAudio)
-	}
-}
-
-func TestSanitizeTitle(t *testing.T) {
-	cases := []struct {
-		title, want string
-	}{
-		{"plain", "plain"},
-		{"", "abc"},
-		{"a/b\\c:d", "a_b_c_d"},
-	}
-	for _, c := range cases {
-		v := &extract.Video{ID: "abc", Title: c.title}
-		if got := sanitizeTitle(v); got != c.want {
-			t.Errorf("sanitize(%q) = %q, want %q", c.title, got, c.want)
-		}
-	}
-	long := strings.Repeat("x", 300)
-	if got := sanitizeTitle(&extract.Video{Title: long}); len(got) != 80 {
-		t.Fatalf("title cap not enforced: %d", len(got))
-	}
-}
-
 func TestTrackerLine(t *testing.T) {
 	var buf bytes.Buffer
 	tr := newTracker(&buf)
@@ -414,7 +373,7 @@ func newPairServer(t *testing.T, videoURL, audioURL string) *httptest.Server {
 
 func mustFixture(t *testing.T, name string) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name))
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", name))
 	if err != nil {
 		t.Fatal(err)
 	}
